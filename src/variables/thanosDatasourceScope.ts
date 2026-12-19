@@ -1,4 +1,4 @@
-import { locationService } from '@grafana/runtime';
+import { getDataSourceSrv, locationService } from '@grafana/runtime';
 import { SceneApp, SceneAppPage, SceneObject, SceneObjectUrlValues, MultiValueVariable } from '@grafana/scenes';
 
 // Keeps the Thanos datasource choice (Prod / Test) when the user follows a
@@ -27,12 +27,39 @@ import { SceneApp, SceneAppPage, SceneObject, SceneObjectUrlValues, MultiValueVa
 
 const STORAGE_KEY = 'debeka-k8s-app.thanosDatasource';
 
-export function rememberedThanosDatasource(): string | undefined {
+// The remembered UID may name a datasource that is gone, or that belongs to
+// another Grafana org opened in this tab. Scenes keeps a value set from the
+// URL through the variable's first validation, so such a UID would stick and
+// every panel would fail; only hand out one that still resolves here.
+function isUsablePrometheusDatasource(uid: string): boolean {
+  // Deliberately the synchronous (deprecated) service: Scenes calls
+  // updateFromUrl synchronously, and the replacement in
+  // @grafana/runtime/unstable only offers an async lookup. Scenes'
+  // DataSourceVariable uses the same service for its option list.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  let srv: ReturnType<typeof getDataSourceSrv> | undefined;
   try {
-    return window.sessionStorage.getItem(STORAGE_KEY) || undefined;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    srv = getDataSourceSrv();
+  } catch {
+    srv = undefined;
+  }
+  if (!srv) {
+    // No datasource service (unit tests): nothing to check against.
+    return true;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  return srv.getInstanceSettings(uid)?.meta?.id === 'prometheus';
+}
+
+export function rememberedThanosDatasource(): string | undefined {
+  let uid: string | undefined;
+  try {
+    uid = window.sessionStorage.getItem(STORAGE_KEY) || undefined;
   } catch {
     return undefined;
   }
+  return uid && isUsablePrometheusDatasource(uid) ? uid : undefined;
 }
 
 function rememberThanosDatasource(value: string) {

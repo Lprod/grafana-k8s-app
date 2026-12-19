@@ -1,9 +1,11 @@
-import { locationService } from '@grafana/runtime';
+import { DataSourceSrv, locationService, setDataSourceSrv } from '@grafana/runtime';
 import { DataSourceVariable, SceneApp, SceneAppPage, SceneVariableSet } from '@grafana/scenes';
-import { scopeThanosDatasourceVariable } from './thanosDatasourceScope';
+import { rememberedThanosDatasource, scopeThanosDatasourceVariable } from './thanosDatasourceScope';
 
 function variable() {
-  return scopeThanosDatasourceVariable(new DataSourceVariable({ name: 'datasource', pluginId: 'prometheus', value: 'prod' }));
+  return scopeThanosDatasourceVariable(
+    new DataSourceVariable({ name: 'datasource', pluginId: 'prometheus', value: 'prod' })
+  );
 }
 
 function page(url: string, ds: DataSourceVariable) {
@@ -43,5 +45,27 @@ describe('scopeThanosDatasourceVariable', () => {
     // A datasource named in the URL wins.
     ds.urlSync!.updateFromUrl({ 'var-datasource': 'prod' });
     expect(ds.state.value).toBe('prod');
+  });
+
+  it('ignores a remembered datasource that no longer resolves (deleted, other org)', () => {
+    const known: Record<string, string> = { test: 'prometheus', logs: 'elasticsearch' };
+    setDataSourceSrv({
+      getInstanceSettings: (uid: string) => (known[uid] ? { uid, meta: { id: known[uid] } } : undefined),
+    } as unknown as DataSourceSrv);
+    try {
+      const ds = variable();
+      window.sessionStorage.setItem('debeka-k8s-app.thanosDatasource', 'gone');
+      ds.urlSync!.updateFromUrl({ 'var-datasource': null });
+      expect(ds.state.value).toBe('prod');
+      expect(rememberedThanosDatasource()).toBeUndefined();
+
+      window.sessionStorage.setItem('debeka-k8s-app.thanosDatasource', 'logs');
+      expect(rememberedThanosDatasource()).toBeUndefined();
+
+      window.sessionStorage.setItem('debeka-k8s-app.thanosDatasource', 'test');
+      expect(rememberedThanosDatasource()).toBe('test');
+    } finally {
+      setDataSourceSrv(undefined as unknown as DataSourceSrv);
+    }
   });
 });
