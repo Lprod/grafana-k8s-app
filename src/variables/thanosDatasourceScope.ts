@@ -32,14 +32,11 @@ const STORAGE_KEY = 'debeka-k8s-app.thanosDatasource';
 // URL through the variable's first validation, so such a UID would stick and
 // every panel would fail; only hand out one that still resolves here.
 function isUsablePrometheusDatasource(uid: string): boolean {
-  // Deliberately the synchronous (deprecated) service: Scenes calls
-  // updateFromUrl synchronously, and the replacement in
-  // @grafana/runtime/unstable only offers an async lookup. Scenes'
-  // DataSourceVariable uses the same service for its option list.
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  // The synchronous service on purpose: Scenes calls updateFromUrl
+  // synchronously, and the async getDataSourceInstanceSettings() would answer
+  // too late. Scenes' DataSourceVariable uses the same service for its options.
   let srv: ReturnType<typeof getDataSourceSrv> | undefined;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
     srv = getDataSourceSrv();
   } catch {
     srv = undefined;
@@ -48,7 +45,6 @@ function isUsablePrometheusDatasource(uid: string): boolean {
     // No datasource service (unit tests): nothing to check against.
     return true;
   }
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
   return srv.getInstanceSettings(uid)?.meta?.id === 'prometheus';
 }
 

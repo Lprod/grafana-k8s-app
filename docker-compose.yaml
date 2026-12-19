@@ -15,7 +15,10 @@ services:
     # 13.2.x runs React 19 and shares that one React instance with every
     # loaded plugin - this plugin was checked with @grafana/react-detect
     # before moving here ("No React 19 breaking changes detected"), and has to
-    # stay React-18-compatible too, since grafanaDependency is >=12.3.0.
+    # stay React-18-compatible too, since grafanaDependency (>=12.4.0) still
+    # includes the React 18 releases before 13.2.
+    # 13.3 and 13.4 changed no plugin API this app uses (no migration guide
+    # exists for either; release-note breaking changes checked).
     build:
       args:
-        grafana_version: ${GRAFANA_VERSION:-13.2.2}
+        grafana_version: ${GRAFANA_VERSION:-13.4.0}
