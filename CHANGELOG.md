@@ -1,5 +1,51 @@
 # Changelog
 
+## 3.1.0
+
+- **Requires Grafana 12.4 or later** (was 12.3). The app now builds against the
+  Grafana 13.4 packages and `@grafana/scenes` 9, whose only breaking change is
+  that it needs Grafana 12.4. Grafana 12.3 is no longer supported.
+- **A remembered Thanos datasource that no longer exists is ignored.** After an
+  org switch in the same browser tab, or once the datasource was deleted, pages
+  without `var-datasource` in their URL started on that missing datasource and
+  every panel failed. Only a datasource Grafana still knows is used now;
+  otherwise the configured default applies.
+- **Resource Simulator: borders and row backgrounds render again, and the page
+  follows the Grafana theme.** Its styles read the CSS variables
+  `--border-weak` and `--background-secondary`, which Grafana never defines, so
+  the section borders, table row lines and expanded-row backgrounds were
+  missing. They now use theme tokens, and the quota cards, meters and badges
+  take their status colors (OK / warning / exceeded / unlimited) from the theme
+  instead of fixed colors. The Namespace Drilldown's quota cards share these
+  styles.
+- Cards, the Search dropdown and "Recently viewed" list, and the `/` jump dialog
+  use Grafana's container border radius, so they match the rounder look of
+  Grafana's visual design refresh (preview in 13.4).
+
+### Development
+
+- The dev server (`npm run server`) now runs **Grafana 13.4.0**. 13.3 and 13.4
+  have no plugin migration guide, and none of their breaking changes touch an
+  API this app uses. All pages were clicked through on 13.4.0, with and without
+  the `grafana.visualDesignRefresh` preview: no panel errors and no new console
+  errors.
+- `@grafana/data`, `i18n`, `runtime`, `schema` and `ui` moved from 13.1.0 to
+  **13.4.0**, `@grafana/scenes` from 8.13.6 to **9.4.0**, and React plus its
+  types to **19.2** (the Grafana 13.2+ packages require React 19). No app code
+  needed changing; the code stays React-18-compatible because Grafana 12.4 to
+  13.1 still run React 18. `jest.config.js` now transforms `@react-hookz/web`
+  and `.mjs` files, which `@grafana/data` 13.4 loads. `npm audit` reports fewer
+  issues than before the upgrade (high: 10 -> 5). The lint run shows 27
+  deprecation warnings (theme typography `body`/`bodySmall`/`h3`, `Alert` ->
+  `Banner`); their replacements don't exist in older Grafana versions, so they
+  stay for now.
+- Lockfile-only security updates within the existing version ranges:
+  `cross-spawn`, `dompurify`, `brace-expansion`, `websocket-driver`, `ws`,
+  `zod`, `react-router-dom` 6.30.6, `semver`, `terser`, `serialize-javascript`.
+  The release workflow's plugin validator fails on high/critical osv-scanner
+  findings; the only one left, `react-router` 6 (no fixed 6.x release), comes
+  in through `@grafana/runtime` and is filtered by the validator.
+
 ## 3.0.4
 
 - **The chosen Thanos datasource (Prod/Test) now follows you to every page.**
