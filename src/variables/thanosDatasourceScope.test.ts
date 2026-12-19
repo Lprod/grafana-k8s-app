@@ -9,7 +9,13 @@ function variable() {
 }
 
 function page(url: string, ds: DataSourceVariable) {
-  return new SceneAppPage({ title: url, url, $variables: new SceneVariableSet({ variables: [ds] }) });
+  // routePath is required since Scenes 9; the scope logic only reads `url`.
+  return new SceneAppPage({
+    title: url,
+    url,
+    routePath: `${url}/*`,
+    $variables: new SceneVariableSet({ variables: [ds] }),
+  });
 }
 
 describe('scopeThanosDatasourceVariable', () => {
