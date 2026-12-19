@@ -1,6 +1,6 @@
 import React from 'react';
 import { css } from '@emotion/css';
-import { DataFrame, Field, FieldType, LoadingState, PanelData } from '@grafana/data';
+import { DataFrame, Field, FieldType, GrafanaTheme2, LoadingState, PanelData, colorManipulator } from '@grafana/data';
 import {
   SceneComponentProps,
   SceneObjectBase,
@@ -104,6 +104,8 @@ type ResourceSimulatorState = SceneObjectState & {
 
 type UsageMeterStatus = 'no-request' | 'low' | 'ok' | 'warning' | 'over' | 'high';
 type PvcMeterStatus = 'no-pvc' | 'ok' | 'warning' | 'risk';
+
+const { alpha } = colorManipulator;
 
 const DEFAULT_SCENARIO_JSON = serializeScenario(DEFAULT_WORKLOAD_SCENARIO);
 
@@ -1960,7 +1962,31 @@ function progressStatusClass(styles: ReturnType<typeof getStyles>, status: Simul
 // Exported so other pages that borrow this page's visual language (e.g. the
 // Namespace Drilldown's quota cards) can reuse the exact same summary-card
 // classes instead of recreating look-alike CSS that could drift over time.
-export function getStyles() {
+export function getStyles(theme: GrafanaTheme2) {
+  // Status hues, borders and radii come from the theme instead of fixed
+  // Material colors and px values, so the simulator follows light/dark and
+  // Grafana's visual design refresh like the rest of the UI. (It used to read
+  // `var(--border-weak)` / `var(--background-secondary)`, which Grafana never
+  // defines - those borders and row backgrounds silently didn't render.)
+  const ok = theme.colors.success.main;
+  const warning = theme.colors.warning.main;
+  const exceeded = theme.colors.error.main;
+  const info = theme.colors.info.main;
+  const over = theme.visualization.getColorByName('dark-orange');
+  const unknown = theme.colors.text.secondary;
+  const neutral = theme.colors.text.disabled;
+  const border = `1px solid ${theme.colors.border.weak}`;
+  const track = theme.colors.border.medium;
+  const tinted = (color: string, fill: number, edge: number, bar: number) => ({
+    background: `linear-gradient(90deg, ${alpha(color, fill)}, transparent 58%)`,
+    borderColor: alpha(color, edge),
+    boxShadow: `inset 4px 0 0 ${alpha(color, bar)}`,
+  });
+  const badge = (color: string, fill: number, edge: number) => ({
+    background: alpha(color, fill),
+    borderColor: alpha(color, edge),
+  });
+
   return {
     page: css({
       minHeight: 760,
@@ -1981,37 +2007,17 @@ export function getStyles() {
       gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
     }),
     summary: css({
-      border: '1px solid var(--border-weak)',
-      borderRadius: 4,
+      border,
+      borderRadius: theme.shape.radius.lg,
       padding: 12,
       minHeight: 132,
       position: 'relative',
     }),
-    summaryOk: css({
-      background: 'linear-gradient(90deg, rgba(46, 125, 50, 0.12), transparent 58%)',
-      borderColor: 'rgba(46, 125, 50, 0.55)',
-      boxShadow: 'inset 4px 0 0 rgba(46, 125, 50, 0.9)',
-    }),
-    summaryWarning: css({
-      background: 'linear-gradient(90deg, rgba(245, 124, 0, 0.14), transparent 58%)',
-      borderColor: 'rgba(245, 124, 0, 0.65)',
-      boxShadow: 'inset 4px 0 0 rgba(245, 124, 0, 0.95)',
-    }),
-    summaryExceeded: css({
-      background: 'linear-gradient(90deg, rgba(211, 47, 47, 0.14), transparent 58%)',
-      borderColor: 'rgba(211, 47, 47, 0.7)',
-      boxShadow: 'inset 4px 0 0 rgba(211, 47, 47, 0.95)',
-    }),
-    summaryUnlimited: css({
-      background: 'linear-gradient(90deg, rgba(2, 119, 189, 0.12), transparent 58%)',
-      borderColor: 'rgba(2, 119, 189, 0.55)',
-      boxShadow: 'inset 4px 0 0 rgba(2, 119, 189, 0.85)',
-    }),
-    summaryUnknown: css({
-      background: 'linear-gradient(90deg, rgba(96, 125, 139, 0.13), transparent 58%)',
-      borderColor: 'rgba(96, 125, 139, 0.6)',
-      boxShadow: 'inset 4px 0 0 rgba(96, 125, 139, 0.9)',
-    }),
+    summaryOk: css(tinted(ok, 0.12, 0.55, 0.9)),
+    summaryWarning: css(tinted(warning, 0.14, 0.65, 0.95)),
+    summaryExceeded: css(tinted(exceeded, 0.14, 0.7, 0.95)),
+    summaryUnlimited: css(tinted(info, 0.12, 0.55, 0.85)),
+    summaryUnknown: css(tinted(unknown, 0.13, 0.6, 0.9)),
     summaryHeader: css({
       alignItems: 'flex-start',
       display: 'flex',
@@ -2046,30 +2052,22 @@ export function getStyles() {
       opacity: 0.75,
     }),
     summaryProgress: css({
-      background: 'rgba(128, 128, 128, 0.22)',
-      borderRadius: 3,
+      background: track,
+      borderRadius: theme.shape.radius.pill,
       height: 6,
       marginTop: 10,
       overflow: 'hidden',
       width: '100%',
     }),
     summaryProgressFill: css({
-      borderRadius: 3,
+      borderRadius: theme.shape.radius.pill,
       height: '100%',
       minWidth: 2,
     }),
-    summaryProgressOk: css({
-      background: 'rgba(46, 125, 50, 0.95)',
-    }),
-    summaryProgressWarning: css({
-      background: 'rgba(245, 124, 0, 0.95)',
-    }),
-    summaryProgressExceeded: css({
-      background: 'rgba(211, 47, 47, 0.95)',
-    }),
-    summaryProgressUnknown: css({
-      background: 'rgba(96, 125, 139, 0.9)',
-    }),
+    summaryProgressOk: css({ background: alpha(ok, 0.95) }),
+    summaryProgressWarning: css({ background: alpha(warning, 0.95) }),
+    summaryProgressExceeded: css({ background: alpha(exceeded, 0.95) }),
+    summaryProgressUnknown: css({ background: alpha(unknown, 0.9) }),
     summaryHelp: css({
       display: 'block',
       fontSize: 12,
@@ -2077,8 +2075,8 @@ export function getStyles() {
       opacity: 0.82,
     }),
     section: css({
-      border: '1px solid var(--border-weak)',
-      borderRadius: 4,
+      border,
+      borderRadius: theme.shape.radius.lg,
       padding: 16,
     }),
     sectionTitle: css({
@@ -2098,8 +2096,8 @@ export function getStyles() {
       textAlign: 'center',
       gap: 8,
       padding: '32px 16px',
-      border: '1px dashed var(--border-weak)',
-      borderRadius: 4,
+      border: `1px dashed ${theme.colors.border.weak}`,
+      borderRadius: theme.shape.radius.lg,
     }),
     emptyStateIcon: css({
       opacity: 0.5,
@@ -2124,7 +2122,7 @@ export function getStyles() {
       width: '100%',
 
       'th, td': {
-        borderBottom: '1px solid var(--border-weak)',
+        borderBottom: border,
         padding: '8px 10px',
         textAlign: 'left',
         verticalAlign: 'middle',
@@ -2173,7 +2171,7 @@ export function getStyles() {
     }),
     detailRow: css({
       td: {
-        background: 'var(--background-secondary)',
+        background: theme.colors.background.secondary,
       },
     }),
     containerEditor: css({
@@ -2186,7 +2184,7 @@ export function getStyles() {
       width: '100%',
 
       'th, td': {
-        borderBottom: '1px solid var(--border-weak)',
+        borderBottom: border,
         padding: '6px 8px',
         textAlign: 'left',
         verticalAlign: 'middle',
@@ -2222,39 +2220,27 @@ export function getStyles() {
       opacity: 0.68,
     }),
     usageMeterTrack: css({
-      background: 'rgba(128, 128, 128, 0.22)',
-      borderRadius: 3,
+      background: track,
+      borderRadius: theme.shape.radius.pill,
       height: 6,
       marginTop: 4,
       overflow: 'hidden',
       width: '100%',
     }),
     usageMeterFill: css({
-      borderRadius: 3,
+      borderRadius: theme.shape.radius.pill,
       height: '100%',
       minWidth: 0,
     }),
-    usageMeterFillNoRequest: css({
-      background: 'rgba(128, 128, 128, 0.65)',
-    }),
-    usageMeterFillLow: css({
-      background: 'rgba(2, 119, 189, 0.9)',
-    }),
-    usageMeterFillOk: css({
-      background: 'rgba(46, 125, 50, 0.95)',
-    }),
-    usageMeterFillWarning: css({
-      background: 'linear-gradient(90deg, rgba(46, 125, 50, 0.95), rgba(245, 124, 0, 0.95))',
-    }),
-    usageMeterFillOver: css({
-      background: 'rgba(230, 81, 0, 0.95)',
-    }),
-    usageMeterFillHigh: css({
-      background: 'rgba(211, 47, 47, 0.95)',
-    }),
+    usageMeterFillNoRequest: css({ background: neutral }),
+    usageMeterFillLow: css({ background: alpha(info, 0.9) }),
+    usageMeterFillOk: css({ background: alpha(ok, 0.95) }),
+    usageMeterFillWarning: css({ background: `linear-gradient(90deg, ${alpha(ok, 0.95)}, ${alpha(warning, 0.95)})` }),
+    usageMeterFillOver: css({ background: alpha(over, 0.95) }),
+    usageMeterFillHigh: css({ background: alpha(exceeded, 0.95) }),
     usageMeterBadge: css({
       border: '1px solid transparent',
-      borderRadius: 3,
+      borderRadius: theme.shape.radius.sm,
       display: 'inline-block',
       fontSize: 11,
       lineHeight: '16px',
@@ -2262,30 +2248,12 @@ export function getStyles() {
       padding: '0 5px',
       whiteSpace: 'nowrap',
     }),
-    usageMeterBadgeNoRequest: css({
-      background: 'rgba(128, 128, 128, 0.14)',
-      borderColor: 'rgba(128, 128, 128, 0.42)',
-    }),
-    usageMeterBadgeLow: css({
-      background: 'rgba(2, 119, 189, 0.12)',
-      borderColor: 'rgba(2, 119, 189, 0.45)',
-    }),
-    usageMeterBadgeOk: css({
-      background: 'rgba(46, 125, 50, 0.12)',
-      borderColor: 'rgba(46, 125, 50, 0.42)',
-    }),
-    usageMeterBadgeWarning: css({
-      background: 'rgba(245, 124, 0, 0.13)',
-      borderColor: 'rgba(245, 124, 0, 0.5)',
-    }),
-    usageMeterBadgeOver: css({
-      background: 'rgba(230, 81, 0, 0.14)',
-      borderColor: 'rgba(230, 81, 0, 0.55)',
-    }),
-    usageMeterBadgeHigh: css({
-      background: 'rgba(211, 47, 47, 0.14)',
-      borderColor: 'rgba(211, 47, 47, 0.58)',
-    }),
+    usageMeterBadgeNoRequest: css(badge(neutral, 0.14, 0.42)),
+    usageMeterBadgeLow: css(badge(info, 0.12, 0.45)),
+    usageMeterBadgeOk: css(badge(ok, 0.12, 0.42)),
+    usageMeterBadgeWarning: css(badge(warning, 0.13, 0.5)),
+    usageMeterBadgeOver: css(badge(over, 0.14, 0.55)),
+    usageMeterBadgeHigh: css(badge(exceeded, 0.14, 0.58)),
     srOnly: css({
       border: 0,
       clip: 'rect(0 0 0 0)',

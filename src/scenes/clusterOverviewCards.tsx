@@ -49,7 +49,7 @@ function infoCardStyles(theme: GrafanaTheme2) {
       display: 'flex',
       flexDirection: 'column',
       border: `1px solid ${theme.colors.border.weak}`,
-      borderRadius: theme.shape.radius.default,
+      borderRadius: theme.shape.radius.lg,
       overflow: 'hidden',
       background: theme.colors.background.secondary,
       width: '100%',
